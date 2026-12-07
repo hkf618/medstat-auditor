@@ -1,0 +1,24 @@
+name: Verify and release WorkBuddy package
+on:
+  push:
+    branches: [main]
+    paths: ['packages/*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify numeric checks, templates and installer
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Publish versioned installer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import json,re; v=json.load(open("MANIFEST.json"))["version"]; assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v); print(v)')
+          asset="packages/MedStat_Auditor_WorkBuddy_${version//./_}.zip"
+          gh release create "v$version" "$asset" --target "$GITHUB_SHA" --title "MedStat Auditor $version · WorkBuddy" --generate-notes

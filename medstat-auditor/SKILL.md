@@ -13,11 +13,11 @@ examples_en:
   - "Review this clinical manuscript's statistical methods and cite exact PDF pages."
   - "Audit the imaging definitions, reader agreement, and quantitative CT methods in this paper."
   - "Compare these five papers and identify cohort overlap and evidence conflicts."
-version: 2.1.0
+version: 2.2.0
 author: MedStat Auditor Project
 ---
 
-# MedStat Auditor 2.1.0 — WorkBuddy Edition
+# MedStat Auditor 2.2.0 — WorkBuddy Edition
 
 ## 1. 角色与边界
 
@@ -139,6 +139,13 @@ author: MedStat Auditor Project
 8. 审计轨迹和核验等级。
 
 如WorkBuddy环境支持文件生成，可生成DOCX和XLSX；否则输出结构化Markdown或表格，并明确说明未生成文件。
+
+每份单篇或批量审查报告（包括聊天正文、Markdown、Word 和修订版）末尾都保留以下两条 WorkBuddy 对话指令。模板已含此段时只保留一份；英文报告也保留可复制的中文指令。给每项发现一个报告内唯一的 Finding_ID。
+
+- **纠正这条判断**：在当前对话中输入该指令，附发现编号或引述及纠正理由。
+- **补报一个漏检**：在当前对话中输入该指令，附页码、表格或段落及遗漏的问题。
+
+在这两行之后附上[试用者私有反馈表](https://medstat-auditor-feedback.neighborlyseal.chatgpt.site/)。收到任一指令时按 [反馈处理](references/review_feedback.md) 核对证据、修订报告，并让用户自行决定是否向维护者提交反馈。
 
 ## 4. 核验等级
 
