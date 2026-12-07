@@ -1,0 +1,11 @@
+# Pulmonary CT and Emphysema Review Rules
+- Preserve each paper's operational definitions of PSE, CLE, PLE, bullae, blebs, cysts, cavities and honeycombing.
+- Distinguish any PSE presence, predominant PSE, extent, severity grade and algorithmic phenotype class.
+- Pathology/microCT definitions are not automatically interchangeable with routine in-vivo CT visual criteria.
+- Do not treat LAA-950 alone as a PSE/CLE subtype classifier.
+- Keep inspiratory LAA-950, expiratory LAA-856, Perc15, Pi10, PRM-fSAD, Exp-856, E/I MLA, RVC, FVC/TLCCT and RV/TLC as distinct constructs.
+- Record lung volume, respiratory phase, scanner, slice thickness, reconstruction kernel, segmentation and QC.
+- Reader reliability: distinguish presence/absence Kappa from extent/severity ICC; report confidence intervals and reader/sample design.
+- Correlation does not establish agreement; use Bland–Altman or suitable agreement methods where appropriate.
+- Composite phenotype algorithms require decision tree, threshold, branch priority and definition-variable audit.
+- Phantom/simulation evidence is technical evidence, not clinical patient validation.

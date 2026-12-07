@@ -1,0 +1,66 @@
+{
+  "product": "MedStat Auditor WorkBuddy Edition",
+  "version": "2.1.0",
+  "files": [
+    {
+      "path": "INSTALL_CN_EN.md",
+      "bytes": 2333,
+      "sha256": "20ba799e5896320232c0cf18cf236ed726fce9d4ca8ea94c8008718c281c2afb"
+    },
+    {
+      "path": "medstat-auditor/references/cross_paper_evidence_rules.md",
+      "bytes": 1311,
+      "sha256": "2856621b7427bfeb5d840d25c1a5fe7563498f73e6e835db03d1eaafb0cd4141"
+    },
+    {
+      "path": "medstat-auditor/references/design_bias_rules.md",
+      "bytes": 1478,
+      "sha256": "345c17981c2f898700ccf54230b4d00eb94b9af96863494c21f6b86430c6dd67"
+    },
+    {
+      "path": "medstat-auditor/references/pulmonary_imaging_rules.md",
+      "bytes": 1135,
+      "sha256": "55d844ec27639170861cb46709b9264f37786a26677aa3e062a53afc31ef68e0"
+    },
+    {
+      "path": "medstat-auditor/references/reported_number_checks.md",
+      "bytes": 3355,
+      "sha256": "fe5ddf621a7e918d7e0e8feea202431272e4870460914e548e1e2780d7e7bbd5"
+    },
+    {
+      "path": "medstat-auditor/references/statistical_review_rules.md",
+      "bytes": 1228,
+      "sha256": "dca5c1f3189bc3d0dc817d42532528c54db84d2fa9380ca65ef620ad2019028b"
+    },
+    {
+      "path": "medstat-auditor/references/verification_and_reporting.md",
+      "bytes": 904,
+      "sha256": "7b35d58ab2ad66a44534e5107b3d1a97155295bacec877909a1fbbcf59a0550f"
+    },
+    {
+      "path": "medstat-auditor/scripts/check_reported.py",
+      "bytes": 4875,
+      "sha256": "036bec3482115fe0fc7e5ff5069bad39b7d3090acae0a0994fa11bfcb1f7967b"
+    },
+    {
+      "path": "medstat-auditor/SKILL.md",
+      "bytes": 9828,
+      "sha256": "06d24f3333709b3a7e3d28a24fba301edb66d135e85e4b8af44266102ee369b5"
+    },
+    {
+      "path": "medstat-auditor/templates/Batch_Evidence_Synthesis_Report.docx",
+      "bytes": 37169,
+      "sha256": "e4e511ffac3d46ee9a447d4c210c9ec8033409a55b436007d6d3f391b5d2df2d"
+    },
+    {
+      "path": "medstat-auditor/templates/Evidence_Audit_Workbook.xlsx",
+      "bytes": 8463,
+      "sha256": "1ea2287350f22a55ba68f41d3b254ef21e851c5a9ddd97c0f2efb1d63ba11081"
+    },
+    {
+      "path": "medstat-auditor/templates/Individual_Review_Report.docx",
+      "bytes": 37193,
+      "sha256": "bb1230e0fe1286553cb2dce20354a17c810e4b67287b27765265e61dd5de2785"
+    }
+  ]
+}
