@@ -26,6 +26,8 @@ python scripts/check_reported.py z 1.96 .05 --relation lt --tail two --source "p
 
 `eq/lt/le/gt/ge` 分别对应 =、<、≤、>、≥。工具将打印的 Z 值扩展半个末位单位，按检验方向复算 P 值范围。等号右侧也按报告精度处理，不等号右侧保留原阈值。示例中 P 值范围跨越 0.05，应核对未舍入的 Z 值。输出为近似浮点数，极端单侧尾部可能显示为 1。报告中出现 P = .000 时，即便舍入后数值相容，仍应单独标记表述问题，并依据原始输出核对可报告的上限。此处采用 statcheck 对报告精度和检验方向的处理思路。[statcheck 项目说明](https://cran.rstudio.com/web/packages/statcheck/readme/README.html)
 
+若原文为 P < 2.2 × 10⁻¹⁶，可输入 `python scripts/check_reported.py z 8.50 2.2e-16 --relation lt --tail two`（虚构双侧 Z 检验示例）。保留原文不等号；它给出 P 值上限。等号后的科学计数法保留尾随零，例如 `2.70e-3`。此格式也适用于 R 输出的小 P 值阈值。[R 的 P 值输出说明](https://stat.ethz.ch/R-manual/R-devel/library/base/html/format.pval.html)
+
 ## 写入审查报告
 
 | 工具结果 | 报告用语 |

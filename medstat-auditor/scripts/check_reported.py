@@ -43,12 +43,27 @@ def normal_tail(z, tail):
     return math.erfc(signed_z / math.sqrt(2)) / 2
 
 
+def reported_probability(text):
+    """Scale both the printed value and its last decimal place by the exponent."""
+    token = text.strip().replace("−", "-")
+    if "e" not in token.lower():
+        return reported_number(token)
+    match = re.fullmatch(r"([^\seE]+)[eE]([+-]?[0-9]{1,3})", token)
+    if not match or abs(int(match[2])) > 300:
+        raise ValueError("Use a decimal P value or scientific notation such as 2.2e-16 (|exponent| <= 300).")
+    value, half_unit = reported_number(match[1])
+    scale = Fraction(10) ** int(match[2])
+    return value * scale, half_unit * scale
+
+
 def check_z(z_text, p_text, relation, tail):
     z, z_half = reported_number(z_text)
-    p, p_half = reported_number(p_text)
+    p, p_half = reported_probability(p_text)
     if not 0 <= p <= 1:
         raise ValueError("P must be within 0 and 1.")
-    if abs(z) + z_half > 37 or min(z_half, p_half) < Fraction(1, 2 * 10**12):
+    # Keep relative precision for small P values while avoiding subnormal endpoints.
+    min_p_half = max(p / (2 * 10**12), Fraction(1, 2 * 10**300))
+    if abs(z) + z_half > 37 or z_half < Fraction(1, 2 * 10**12) or p_half < min_p_half:
         raise ValueError("Precision or Z magnitude exceeds the supported numerical range.")
     bounds = [float(z - z_half), float(z + z_half)]
     values = [normal_tail(bound, tail) for bound in bounds]
@@ -83,7 +98,7 @@ def main():
     percent.add_argument("--count", type=int, help="Printed event count, when available")
     z_test = commands.add_parser("z", help="Unadjusted standard-normal Z test")
     z_test.add_argument("z", help="Printed signed Z statistic")
-    z_test.add_argument("p", help="Printed P value or inequality threshold")
+    z_test.add_argument("p", help="Printed P value or inequality threshold, e.g. .05 or 2.2e-16")
     z_test.add_argument("--relation", choices=["eq", "lt", "le", "gt", "ge"], required=True)
     z_test.add_argument("--tail", choices=["two", "lower", "upper"], required=True)
     for command in (percent, z_test):

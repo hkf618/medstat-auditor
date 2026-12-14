@@ -38,6 +38,21 @@ class PercentChecks(unittest.TestCase):
 
 
 class ZChecks(unittest.TestCase):
+    def test_small_probability_thresholds(self):
+        for text in ("2.2e-16", "2.2E−16", "0.00000000000000022"):
+            self.assertEqual(check_z("8.50", text, "lt", "two")["status"], "compatible")
+            self.assertEqual(check_z("8.00", text, "lt", "two")["status"], "inconsistent")
+
+    def test_scientific_notation_keeps_printed_precision(self):
+        self.assertEqual(check_z("3.00000000", "2.70e-3", "eq", "two")["status"], "compatible")
+        self.assertEqual(check_z("3.00000000", "2.70000e-3", "eq", "two")["status"], "inconsistent")
+        self.assertEqual(check_z("3.00000000", "2.70000e-3", "eq", "two")["reported_p"], "2.70000e-3")
+
+    def test_invalid_probability_notation(self):
+        for text in ("2.2e", "1e-999", "1e+2", "1e-2e-4", "NaNe-5", "2.2 e-16"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                check_z("8.50", text, "lt", "two")
+
     def test_threshold_and_precision(self):
         self.assertEqual(check_z("1.96", ".05", "lt", "two")["status"], "rounding_dependent")
         self.assertEqual(check_z("1.9600", ".05", "lt", "two")["status"], "rounding_dependent")

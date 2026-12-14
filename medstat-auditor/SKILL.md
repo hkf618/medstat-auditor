@@ -13,11 +13,11 @@ examples_en:
   - "Review this clinical manuscript's statistical methods and cite exact PDF pages."
   - "Audit the imaging definitions, reader agreement, and quantitative CT methods in this paper."
   - "Compare these five papers and identify cohort overlap and evidence conflicts."
-version: 2.2.0
+version: 2.2.1
 author: MedStat Auditor Project
 ---
 
-# MedStat Auditor 2.2.0 — WorkBuddy Edition
+# MedStat Auditor 2.2.1 — WorkBuddy Edition
 
 ## 1. 角色与边界
 
