@@ -7,7 +7,7 @@
 1. 打开 WorkBuddy。
 2. 进入左侧“专家·技能·连接器”→“技能”→“技能市场”。
 3. 如具备创建权限，点击“添加技能”→“创建技能”或使用开放平台的上传入口。
-4. 上传本压缩包 `MedStat_Auditor_WorkBuddy_2_2_1.zip`。
+4. 上传本压缩包 `MedStat_Auditor_WorkBuddy_2_3_0.zip`。
 5. 检查展示名称、简介、版本及示例；确认解析成功后安装/启用。
 6. 在对话中要求“使用 MedStat Auditor 审查这篇医学论文”。
 
@@ -23,7 +23,7 @@
 medstat-auditor/
 - SKILL.md（必需，含WorkBuddy所需YAML字段）
 - references/（按需读取的规则）
-- scripts/（人数百分比和 Z 检验复核）
+- scripts/（人数百分比、整数观测值的均值和 Z 检验复核）
 - templates/（Word/Excel模板）
 
 ## 首次测试指令
@@ -35,3 +35,5 @@ WorkBuddy 不同版本的导入入口可能不同。可在新对话中输入“�
 ## English
 
 Import the `medstat-auditor` directory into WorkBuddy. Keep its rules, scripts and templates together. The numeric checks use Python 3.8+ with the standard library. From the skill directory run `python scripts/check_reported.py percent 23.3 30 --count 7` to verify the checker. The expected status is `compatible`.
+
+Use `python scripts/check_reported.py integer-mean 2.29 7` for the unweighted mean of seven observed integer scores. For a two-sided Z test with an upper bound on P, try `python scripts/check_reported.py z 8.50 "2.2 × 10⁻¹⁶" --relation lt --tail two`. Both synthetic examples should return `compatible`.

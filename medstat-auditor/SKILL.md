@@ -13,11 +13,11 @@ examples_en:
   - "Review this clinical manuscript's statistical methods and cite exact PDF pages."
   - "Audit the imaging definitions, reader agreement, and quantitative CT methods in this paper."
   - "Compare these five papers and identify cohort overlap and evidence conflicts."
-version: 2.2.1
+version: 2.3.0
 author: MedStat Auditor Project
 ---
 
-# MedStat Auditor 2.2.1 — WorkBuddy Edition
+# MedStat Auditor 2.3.0 — WorkBuddy Edition
 
 ## 1. 角色与边界
 
@@ -65,7 +65,7 @@ author: MedStat Auditor Project
 - 替代终点、相关性与可互换性边界。
 不得把非显著结果解释为证明没有效应。P值不同不等于存在交互作用。相关性不等于一致性或因果关系。
 
-遇到表格中的未加权人数百分比，或原文说明方向的未校正标准正态 Z 检验时，按 [数值复核指引](references/reported_number_checks.md) 逐项复算。保留原文精度、不等号和定位，记录使用的分母或检验方向。遇到分母或方法不明时列为待核验。
+按 [数值复核指引](references/reported_number_checks.md) 复算未加权人数百分比、整数观测值的未加权算术均值，以及方向明确的未校正标准正态 Z 检验。保留末尾的零、不等号、科学计数法和原文定位，记录有效分母或检验方向。仅在确认每个分析单位贡献一个整数、该项有效样本量明确时使用 `integer-mean`。跳过连续测量、多个条目的平均分和加权、插补或调整后的均值。分母、计分方式或指数不明时列为待核验。数值不一致需回查原文，涉及分析方法变更或论文结论时交由人工复核。
 
 ### 第五步：医学专业方法审查
 依据论文所属专科检查诊断定义、测量方法、设备、采集协议、影像重建、病理定义、实验室方法、读者培训和测量可靠性。

@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import subprocess
 import sys
 import unittest
@@ -8,7 +9,7 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "medstat-auditor" / "scripts" / "check_reported.py"
 sys.path.insert(0, str(SCRIPT.parent))
-from check_reported import check_percent, check_z
+from check_reported import check_integer_mean, check_percent, check_z
 
 
 class PercentChecks(unittest.TestCase):
@@ -37,9 +38,63 @@ class PercentChecks(unittest.TestCase):
                 check_percent(*args)
 
 
+class IntegerMeanChecks(unittest.TestCase):
+    def test_integer_sum_enumeration(self):
+        # Try every final digit pattern over one unit. Compare exact distances
+        # to synthetic sums directly, without using the checker's bounds or gcd.
+        for digits in (1, 2):
+            scale = 10**digits
+            for n in range(1, 106):
+                found_impossible = False
+                flags = set()
+                for k in range(scale):
+                    printed = "0." + str(k).zfill(digits)
+                    result = check_integer_mean(printed, n)
+                    distances = [2 * abs(s * scale - k * n) for s in range(-n, 2*n + 1)]
+                    sums = [i - n for i, delta in enumerate(distances) if delta <= n]
+                    expected = [sums[0], sums[-1]] if sums else None
+                    self.assertEqual(result["possible_sum_range"], expected, (printed, n))
+                    status = "inconsistent" if not sums else (
+                        "compatible" if min(distances) < n else "rounding_dependent")
+                    self.assertEqual(result["status"], status, (printed, n))
+                    flags.add(result["can_exclude_means"])
+                    found_impossible |= not sums
+                self.assertEqual(flags, {found_impossible}, (digits, n))
+
+    def test_mean_precision_and_denominator(self):
+        self.assertEqual(check_integer_mean("2.29", 7)["possible_sum_range"], [16, 16])
+        self.assertEqual(check_integer_mean("2.30", 7)["status"], "inconsistent")
+        self.assertEqual(check_integer_mean("2.3", 7)["status"], "compatible")
+        self.assertEqual(check_integer_mean("2.30", 10)["status"], "compatible")
+        self.assertEqual(check_integer_mean("−2.29", 7)["possible_sum_range"], [-16, -16])
+        self.assertEqual(check_integer_mean("1.00", 400)["possible_sum_range"], [398, 402])
+        self.assertFalse(check_integer_mean("1.00", 400)["can_exclude_means"])
+        self.assertFalse(check_integer_mean("2", 1)["can_exclude_means"])
+
+    def test_ties_are_not_errors(self):
+        for mean in (".12", ".13", "-.12", "−.13"):
+            self.assertEqual(check_integer_mean(mean, 8)["status"], "rounding_dependent")
+        self.assertFalse(check_integer_mean("0.2", 8)["can_exclude_means"])
+        self.assertTrue(check_integer_mean("0.20", 8)["can_exclude_means"])
+
+    def test_invalid_mean_inputs(self):
+        for args in (("2.3", 0), ("2.3", -1), ("2.3", 7.5), ("2.3", True),
+                     ("~2.3", 7), ("2.3%", 7), ("NaN", 7), ("2.3e1", 7)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                check_integer_mean(*args)
+
+    def test_cli_integer_mean(self):
+        result = json.loads(subprocess.check_output(
+            [sys.executable, str(SCRIPT), "integer-mean", "2.30", "7", "--source", "Table 2"]))
+        self.assertEqual(result, dict(check="integer-mean", source="Table 2", mean="2.30",
+                                     denominator=7, possible_sum_range=None,
+                                     can_exclude_means=True, status="inconsistent"))
+
+
 class ZChecks(unittest.TestCase):
     def test_small_probability_thresholds(self):
-        for text in ("2.2e-16", "2.2E−16", "0.00000000000000022"):
+        for text in ("2.2e-16", "2.2E−16", "0.00000000000000022",
+                     "2.2 × 10⁻¹⁶", "2.2×10^-16", "2.2\u202f×\u200910^−16"):
             self.assertEqual(check_z("8.50", text, "lt", "two")["status"], "compatible")
             self.assertEqual(check_z("8.00", text, "lt", "two")["status"], "inconsistent")
 
@@ -49,9 +104,30 @@ class ZChecks(unittest.TestCase):
         self.assertEqual(check_z("3.00000000", "2.70000e-3", "eq", "two")["reported_p"], "2.70000e-3")
 
     def test_invalid_probability_notation(self):
-        for text in ("2.2e", "1e-999", "1e+2", "1e-2e-4", "NaNe-5", "2.2 e-16"):
+        for text in ("2.2e", "1e-999", "1e+2", "1e-2e-4", "NaNe-5", "2.2 e-16",
+                     "2.2×10-16", "2.2×10⁻¹6", "2.2×10⁻", "2.2×10^-301", "2.2×10⁻³⁰¹",
+                     "2.2×10⁻¹⁶%", "2.2\n×10⁻¹⁶", "2.2×10¹⁶", "2.2×10^⁻¹⁶", "2.2×1016"):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 check_z("8.50", text, "lt", "two")
+
+    def test_printed_powers_keep_mantissa_and_original_text(self):
+        for text, expected in (("2.70 × 10⁻³", "compatible"), ("2.70000×10^-3", "inconsistent")):
+            result = check_z("3.00000000", text, "eq", "two")
+            self.assertEqual(result["reported_p"], text)
+            self.assertEqual(result["status"], expected)
+        self.assertEqual(check_z("0.00", ".05×10⁺¹", "eq", "lower")["status"], "compatible")
+
+    def test_cli_printed_power(self):
+        result = json.loads(subprocess.check_output(
+            [sys.executable, str(SCRIPT), "z", "8.50", "2.2 × 10⁻¹⁶", "--relation", "lt", "--tail", "two"]))
+        self.assertEqual(result["reported_p"], "2.2 × 10⁻¹⁶")
+        self.assertEqual(result["relation"], "lt")
+        self.assertEqual(result["status"], "compatible")
+
+    def test_z_help_on_legacy_windows_console(self):
+        help_text = subprocess.check_output(
+            [sys.executable, str(SCRIPT), "z", "--help"], env=dict(os.environ, PYTHONIOENCODING="gbk"))
+        self.assertIn(b"2.2e-16", help_text)
 
     def test_threshold_and_precision(self):
         self.assertEqual(check_z("1.96", ".05", "lt", "two")["status"], "rounding_dependent")
