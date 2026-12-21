@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import re
+from decimal import Decimal, localcontext
 from fractions import Fraction
 
 DECIMAL = r"[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"
@@ -57,6 +58,49 @@ def check_percent(percent, total, count=None):
     status, candidates = integer_candidates(lower, upper, allowed)
     return dict(status=status, percent=percent, denominator=total, reported_count=count,
                 possible_count_range=candidates)
+
+
+def check_wald_ci(estimate, lower, upper, scale):
+    """Check the center of a reported two-sided Wald CI on a confirmed scale."""
+    if scale not in ("linear", "log"):
+        raise ValueError("Confirm the Wald CI scale: linear or log.")
+    point, point_half = reported_number(estimate)
+    lo, lo_half = reported_number(lower)
+    hi, hi_half = reported_number(upper)
+    if lo >= hi:
+        raise ValueError("Recheck the original bounds. Distinct, ordered limits are required.")
+    if scale == "log" and min(lo, hi, point) <= 0:
+        raise ValueError("Log-scale checks require positive ratios. Check for rounding to zero.")
+
+    # Compare squared centers on the ratio scale. This avoids floating-point
+    # logs and square roots when deciding whether two rounding intervals touch.
+    def center(a, b):
+        return a * b if scale == "log" else (a + b) / 2
+
+    low, high = point - point_half, point + point_half
+    if scale == "log":
+        low, high = low**2, high**2
+    printed = center(lo, hi)
+    # A coarser limit can round across the other one. Restrict the extrema
+    # to pairs with lower <= upper, including ties conservatively.
+    smallest = center(lo - lo_half, max(hi - hi_half, lo - lo_half))
+    largest = center(min(lo + lo_half, hi + hi_half), hi + hi_half)
+    if low < printed < high:
+        status = "compatible"
+    elif smallest <= high and largest >= low:
+        status = "rounding_dependent"
+    else:
+        status = "inconsistent"
+
+    def display(value):
+        with localcontext() as ctx:
+            ctx.prec = max(16, len(estimate) + 4, len(lower) + 4, len(upper) + 4)
+            decimal = Decimal(value.numerator) / Decimal(value.denominator)
+            return str(decimal.sqrt() if scale == "log" else decimal)
+
+    return dict(status=status, estimate=estimate, lower=lower, upper=upper, scale=scale,
+                implied_center_approx=display(printed),
+                possible_center_range_approx=[display(smallest), display(largest)])
 
 
 def normal_tail(z, tail):
@@ -129,12 +173,18 @@ def main():
     mean = commands.add_parser("integer-mean", help="Unweighted arithmetic mean of integer scores")
     mean.add_argument("mean", help="Printed mean, including trailing zeros")
     mean.add_argument("n", type=int, help="Number of nonmissing integer scores for this mean")
+    ci = commands.add_parser("wald-ci", help="Center of a documented two-sided Wald interval")
+    ci.add_argument("estimate", help="Printed point estimate")
+    ci.add_argument("lower", help="Printed lower confidence limit")
+    ci.add_argument("upper", help="Printed upper confidence limit")
+    ci.add_argument("--scale", choices=["linear", "log"], required=True,
+                    help="Use log for exponentiated ratios and linear for directly symmetric values")
     z_test = commands.add_parser("z", help="Unadjusted standard-normal Z test")
     z_test.add_argument("z", help="Printed signed Z statistic")
     z_test.add_argument("p", help="Printed P value or threshold, e.g. .05, 2.2e-16 or a superscript power of ten")
     z_test.add_argument("--relation", choices=["eq", "lt", "le", "gt", "ge"], required=True)
     z_test.add_argument("--tail", choices=["two", "lower", "upper"], required=True)
-    for command in (percent, mean, z_test):
+    for command in (percent, mean, ci, z_test):
         command.add_argument("--source", help="Page, table, row or paragraph from the manuscript")
     args = parser.parse_args()
     try:
@@ -142,6 +192,8 @@ def main():
             result = check_percent(args.percent, args.denominator, args.count)
         elif args.check == "integer-mean":
             result = check_integer_mean(args.mean, args.n)
+        elif args.check == "wald-ci":
+            result = check_wald_ci(args.estimate, args.lower, args.upper, args.scale)
         else:
             result = check_z(args.z, args.p, args.relation, args.tail)
     except ValueError as exc:

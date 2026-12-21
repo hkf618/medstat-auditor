@@ -13,11 +13,11 @@ examples_en:
   - "Review this clinical manuscript's statistical methods and cite exact PDF pages."
   - "Audit the imaging definitions, reader agreement, and quantitative CT methods in this paper."
   - "Compare these five papers and identify cohort overlap and evidence conflicts."
-version: 2.3.0
+version: 2.4.0
 author: MedStat Auditor Project
 ---
 
-# MedStat Auditor 2.3.0 — WorkBuddy Edition
+# MedStat Auditor 2.4.0 — WorkBuddy Edition
 
 ## 1. 角色与边界
 
@@ -66,6 +66,8 @@ author: MedStat Auditor Project
 不得把非显著结果解释为证明没有效应。P值不同不等于存在交互作用。相关性不等于一致性或因果关系。
 
 按 [数值复核指引](references/reported_number_checks.md) 复算未加权人数百分比、整数观测值的未加权算术均值，以及方向明确的未校正标准正态 Z 检验。保留末尾的零、不等号、科学计数法和原文定位，记录有效分母或检验方向。仅在确认每个分析单位贡献一个整数、该项有效样本量明确时使用 `integer-mean`。跳过连续测量、多个条目的平均分和加权、插补或调整后的均值。分母、计分方式或指数不明时列为待核验。数值不一致需回查原文，涉及分析方法变更或论文结论时交由人工复核。
+
+仅在原文明示双侧 Wald 置信区间且计算尺度明确时，按[区间复核指引](references/reported_number_checks.md)用 `wald-ci` 核对点估计与区间中心。先核实同一行、模型、对照组和时间点。按原文指定原尺度或对数尺度，不根据哪种结果更相符来选择。对单侧、精确法、轮廓似然、百分位 Bootstrap 或方法不明的区间跳过此检查。只记录数值相容性，不据此改动统计方法、显著性或论文结论。
 
 ### 第五步：医学专业方法审查
 依据论文所属专科检查诊断定义、测量方法、设备、采集协议、影像重建、病理定义、实验室方法、读者培训和测量可靠性。

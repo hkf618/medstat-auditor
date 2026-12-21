@@ -1,4 +1,4 @@
-# 人数百分比、整数观测值的均值与 Z 检验复核
+# 数值复核指引
 
 先核对 PDF 中的页码、表格行列或正文段落。按原样抄录数字，保留末尾的零、不等号、组别和时间点。以下例子使用虚构数值。命令在技能目录下运行，使用可用的 Python 3.8 或更高版本，无需额外软件包。
 
@@ -49,6 +49,34 @@ python scripts/check_reported.py z 8.00 2.2e-16 --relation lt --tail two
 ```
 
 这两个虚构例子采用相同的双侧阈值。Z = 8.50 时相容，Z = 8.00 时不相容。保留原文不等号和尾数精度，`2.70 × 10⁻³` 也可写成 `2.70×10^-3` 或 `2.70e-3`。若 PDF 复制后只剩 `2.2×10-16` 或 `2.2×1016`，回看原页确认上标和负号，不猜测指数。[statcheck 的文本提取局限](https://statcheck.io/)和 [R 的 P 值输出说明](https://stat.ethz.ch/R-manual/R-devel/library/base/html/format.pval.html)可供参考。
+
+## 点估计与双侧 Wald 置信区间
+
+先复核原表、表注和方法部分，确保点估计和区间对应同一结局、组别方向、时间点、模型和调整集。记录置信水平以及说明区间算法和计算尺度的原文位置。只有确定使用双侧、对称构造的 Wald 区间时才运行 `wald-ci`。仅凭“95% CI”或“OR”无法确定算法。
+
+| 已确认的报告方式 | 参数 | 核对关系 |
+| --- | --- | --- |
+| 在报告尺度上直接构造的对称区间，例如均数差、回归系数 | `--scale linear` | 点估计应接近上下限的算术平均值 |
+| 在对数尺度上构造区间，取指数后报告 OR、RR 或 HR | `--scale log` | 输入三个正的比值，点估计的平方应接近上下限的乘积 |
+
+若表中已经报告对数系数和相应的对数尺度上下限，应按该表中直接对称的数值用 `linear`，不能再取一次对数。跳过单侧区间、轮廓似然区间、精确区间、百分位 Bootstrap 区间、经过截断的区间和贝叶斯可信区间。上下限倒置或相同、比值显示为零或方法不清时，先核实原表与未舍入输出，标为待核验。
+
+下列虚构示例依次传入点估计、下限和上限。
+
+```text
+python scripts/check_reported.py wald-ci 1.20 0.80 1.80 --scale log --source "Table 3, OR"
+python scripts/check_reported.py wald-ci 1.21 0.80 1.80 --scale log --source "Table 4, RR"
+python scripts/check_reported.py wald-ci 1.30 0.80 1.80 --scale log --source "Table 5, HR"
+python scripts/check_reported.py wald-ci -0.50 -1.40 0.40 --scale linear --source "Table 6, mean difference"
+```
+
+前三例的区间均为 0.80 到 1.80，几何中心为 1.20。第一例相容。考虑端点末位舍入后，可能的中心约为 1.19458 至 1.20541，所以第二例报告的 1.21 有可能由舍入产生。第三例报告的 1.30 虽然在区间内，按所述对数尺度仍无法复现。第四例在原尺度上相容。
+
+脚本分别保留三个数的报告精度。若用印出的上下限计算所得中心严格落在点估计的舍入范围内，返回 `compatible`。若只有考虑端点舍入或恰好落在边界才可能吻合，返回 `rounding_dependent`。若所有允许的中心均与点估计的舍入范围分离，返回 `inconsistent`。用分数精确比较，输出的 `implied_center_approx` 和 `possible_center_range_approx` 是便于阅读的近似值。
+
+只核对中心关系，无法据此验证区间宽度、标准误、置信水平或 P 值。遇到不一致，回查模型、尺度、脚注与原始输出，保留作者的原值。涉及分析方法选择或论文结论的判断需人工复核。
+
+方法参考 [metafor 的 conv.wald](https://wviechtb.github.io/metafor/reference/conv.wald.html) 对变换尺度和舍入误差的处理，以及 [Cochrane 手册第 6 章](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-06) 对差值与比值的区分。
 
 ## 写入审查报告
 

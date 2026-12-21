@@ -7,7 +7,7 @@
 1. 打开 WorkBuddy。
 2. 进入左侧“专家·技能·连接器”→“技能”→“技能市场”。
 3. 如具备创建权限，点击“添加技能”→“创建技能”或使用开放平台的上传入口。
-4. 上传本压缩包 `MedStat_Auditor_WorkBuddy_2_3_0.zip`。
+4. 上传本压缩包 `MedStat_Auditor_WorkBuddy_2_4_0.zip`。
 5. 检查展示名称、简介、版本及示例；确认解析成功后安装/启用。
 6. 在对话中要求“使用 MedStat Auditor 审查这篇医学论文”。
 
@@ -23,7 +23,7 @@
 medstat-auditor/
 - SKILL.md（必需，含WorkBuddy所需YAML字段）
 - references/（按需读取的规则）
-- scripts/（人数百分比、整数观测值的均值和 Z 检验复核）
+- scripts/（人数百分比、整数观测值的均值、Z 检验和双侧 Wald 区间中心复核）
 - templates/（Word/Excel模板）
 
 ## 首次测试指令
@@ -32,8 +32,12 @@ medstat-auditor/
 ## 注意
 WorkBuddy 不同版本的导入入口可能不同。可在新对话中输入“请核对表 1 的 7/30（23.3%）”，确认能返回相容结果；输入“请核对表 1 的 7/30（18.0%）”，应提示复核原表和分母。
 
+另可用虚构示例测试新版功能。“请复核以对数尺度构造并取指数后报告的双侧 Wald 区间，OR 为 1.20，95% CI 为 0.80 至 1.80。”预期提示点估计与区间中心相容。将 OR 改为 1.30 时，应提示回查原表与计算尺度。
+
 ## English
 
 Import the `medstat-auditor` directory into WorkBuddy. Keep its rules, scripts and templates together. The numeric checks use Python 3.8+ with the standard library. From the skill directory run `python scripts/check_reported.py percent 23.3 30 --count 7` to verify the checker. The expected status is `compatible`.
 
 Use `python scripts/check_reported.py integer-mean 2.29 7` for the unweighted mean of seven observed integer scores. For a two-sided Z test with an upper bound on P, try `python scripts/check_reported.py z 8.50 "2.2 × 10⁻¹⁶" --relation lt --tail two`. Both synthetic examples should return `compatible`.
+
+For a two-sided Wald interval computed on the log scale and reported as ratios, run `python scripts/check_reported.py wald-ci 1.20 0.80 1.80 --scale log`. The expected status is `compatible`. This check requires a documented method and scale and evaluates only the center of the interval.
