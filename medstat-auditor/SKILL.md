@@ -13,11 +13,11 @@ examples_en:
   - "Review this clinical manuscript's statistical methods and cite exact PDF pages."
   - "Audit the imaging definitions, reader agreement, and quantitative CT methods in this paper."
   - "Compare these five papers and identify cohort overlap and evidence conflicts."
-version: 2.4.0
+version: 2.5.0
 author: MedStat Auditor Project
 ---
 
-# MedStat Auditor 2.4.0 — WorkBuddy Edition
+# MedStat Auditor 2.5.0 — WorkBuddy Edition
 
 ## 1. 角色与边界
 
@@ -72,6 +72,8 @@ author: MedStat Auditor Project
 ### 第五步：医学专业方法审查
 依据论文所属专科检查诊断定义、测量方法、设备、采集协议、影像重建、病理定义、实验室方法、读者培训和测量可靠性。
 若专科知识或原始资料不足，明确说明审查边界，不得用肺部影像规则套用其他专科。
+
+诊断研究有完整四格表时，按[四格表复核指引](references/reported_number_checks.md)核实参考标准、阳性定义、阈值、分析单位和有效样本。用 `diagnostic` 分项复核同一张表直接算出的灵敏度、特异度、阳性预测值、阴性预测值和准确率。只核对已报告的指标，逐项列出分子和分母。分母为零时标记待核验。跳过加权、患病率校正、跨折或跨阅片者平均的指标。若仅有另一项检测作比较，先核对一致性指标的定义，不能把它当作参考标准。数值不符时回查原表，涉及方法或结论的判断需人工复核。
 
 肺部CT专项规则见 @references/pulmonary_imaging_rules.md。
 统计学规则见 @references/statistical_review_rules.md。

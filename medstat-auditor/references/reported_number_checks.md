@@ -16,6 +16,36 @@ python scripts/check_reported.py percent 23.3 30 --count 7 --source "Table 1, fo
 
 原文只给分母和百分比时，省略 `--count`。工具会返回在报告精度下可能的最小和最大人数。例如，分母 30 时，18.0% 对应的范围内没有整数人数。仅凭百分比推得的候选人数不能写成作者报告的观察值。百分比核查借鉴 scrutiny 的 GRIM 方法。[scrutiny 方法说明](https://cran.r-project.org/web/packages/scrutiny/vignettes/grim.html)
 
+## 诊断研究的四格表
+
+先确认同一分析集、阳性定义、参考标准、阈值、时间点和分析单位。患者、病灶、图像以及不同阅片者的结果要分开。按原文的行列标题定位四格，即使原表转置也要按含义输入。下表是虚构示例。
+
+| 待评价检测 | 参考标准阳性 | 参考标准阴性 |
+| --- | ---: | ---: |
+| 阳性 | 真阳性 TP = 36 | 假阳性 FP = 9 |
+| 阴性 | 假阴性 FN = 4 | 真阴性 TN = 51 |
+
+| 原文报告项 | 复算分数 | 示例结果 |
+| --- | --- | ---: |
+| 灵敏度 `--sensitivity` | TP / (TP + FN) = 36/40 | 90.0% |
+| 特异度 `--specificity` | TN / (TN + FP) = 51/60 | 85.0% |
+| 阳性预测值 `--ppv` | TP / (TP + FP) = 36/45 | 80.0% |
+| 阴性预测值 `--npv` | TN / (TN + FN) = 51/55 | 92.7% |
+| 总体准确率 `--accuracy` | (TP + TN) / 四格合计 = 87/100 | 87.0% |
+
+只输入原文实际报告的项目，至少一项。百分数选 `percent` 并去掉百分号，0 至 1 的比例选 `proportion`。保留末位零。不同单位分开运行。若原表列出四格对应的有效总数，用 `--total` 一并核对。若总数不符，先查缺失、无法判读或未完成参考检查的记录，不能自动删去或归入阴性。
+
+```text
+python scripts/check_reported.py diagnostic --tp 36 --fp 9 --fn 4 --tn 51 --total 100 --unit percent --sensitivity 90.0 --specificity 85.0 --ppv 80.0 --npv 92.7 --accuracy 87.0 --source "Table A"
+python scripts/check_reported.py diagnostic --tp 36 --fp 9 --fn 4 --tn 51 --unit proportion --sensitivity 0.80 --ppv 0.90 --source "Table B"
+```
+
+第一例五项相容。第二例的灵敏度与阳性预测值均不相容，可提示核查列名和分母。仅凭这两个数字无法确定作者是否调换了列。记录 `metrics` 下各项原值、分子、分母、近似复算值和状态。脚本用精确分数比较，刚好相差半个末位单位时标记为舍入边界。若没有检测阳性者，阳性预测值的分母为零，结果为 `not_assessable`，不能记为 0%。
+
+仅适用于同一张未加权四格表直接得到的样本内比率。排除外部患病率校正的预测值、平衡准确率、跨折或跨阅片者平均值，以及其他调整后的估计。不能将样本内预测值直接外推到其他人群。缺少可靠参考标准时，按原文核查阳性或阴性符合率及其方向。不要把方法间的一致性解释为诊断效能。
+
+计算方法参考 [epiR 的诊断试验示例](https://cran.r-project.org/web/packages/epiR/vignettes/epiR_diagnostic_tests.html) 和 [caret 对参考类别与患病率的处理](https://search.r-project.org/CRAN/refmans/caret/help/confusionMatrix.html)。参考标准与一般比较方法的区别见 [FDA 诊断试验报告指引](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/statistical-guidance-reporting-results-studies-evaluating-diagnostic-tests-guidance-industry-and-fda)。
+
 ## 整数观测值的均值
 
 先确认该组、该时间点每个分析单位贡献一个整数，例如一次单项评分或一个计数。用该项剔除缺失值后的实际观测数 `n`，核对其未加权算术均值。不要拿总入组人数替代有效人数。连续测量、多个条目的平均分、插补值、加权或调整后的均值不适用。若只知道表格把个体值显示成整数，仍需确认原始计分规则。
@@ -84,6 +114,7 @@ python scripts/check_reported.py wald-ci -0.50 -1.40 0.40 --scale linear --sourc
 | --- | --- |
 | `compatible` | “与所述分母或方法相容。”记录原文值、复算值或候选范围。 |
 | `rounding_dependent` | “受报告精度或舍入约定影响。”保留范围，必要时请作者提供未舍入结果。 |
+| `not_assessable` | “该项分母为零，无法按本表计算，待核验。”保留其余项目的复核结果。 |
 | `inconsistent` | “按所述分母或检验方法无法复现。”复查原表、缺失值、检验方向和校正方法后再列入问题清单。 |
 
 每项记录附上原文定位。能否改变主要结论需结合预设阈值和研究设计另行判断。脚本无法执行时可按上述原则手算并记录步骤，未复算的条目标为“待核验”。

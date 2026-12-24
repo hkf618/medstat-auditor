@@ -9,6 +9,7 @@ from fractions import Fraction
 
 DECIMAL = r"[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"
 SUPERSCRIPTS = str.maketrans("⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹", "+-0123456789")
+DIAGNOSTIC_METRICS = ("sensitivity", "specificity", "ppv", "npv", "accuracy")
 
 
 def reported_number(text):
@@ -58,6 +59,55 @@ def check_percent(percent, total, count=None):
     status, candidates = integer_candidates(lower, upper, allowed)
     return dict(status=status, percent=percent, denominator=total, reported_count=count,
                 possible_count_range=candidates)
+
+
+def check_diagnostic(*, tp, fp, fn, tn, unit, reported, total=None):
+    """Check only the supplied raw, sample-level results from a single 2x2 table."""
+    cells = dict(tp=tp, fp=fp, fn=fn, tn=tn)
+    if any(type(x) is not int or x < 0 for x in cells.values()):
+        raise ValueError("Each of TP, FP, FN and TN must be a nonnegative integer.")
+    n = sum(cells.values())
+    if n == 0:
+        raise ValueError("The diagnostic table has no observations.")
+    if total is not None and (type(total) is not int or total != n):
+        raise ValueError("The four cells do not match the stated total. Recheck the analysis set.")
+    if unit not in ("percent", "proportion"):
+        raise ValueError("Specify percent or proportion for all reported results.")
+    if not reported or set(reported).difference(DIAGNOSTIC_METRICS):
+        raise ValueError("Supply at least one reported metric: " + ", ".join(DIAGNOSTIC_METRICS))
+
+    fractions = {
+        "sensitivity": (tp, tp + fn),
+        "specificity": (tn, tn + fp),
+        "ppv": (tp, tp + fp),
+        "npv": (tn, tn + fn),
+        "accuracy": (tp + tn, n),
+    }
+    factor = 100 if unit == "percent" else 1
+    metrics = {}
+    for name, text in reported.items():
+        if not isinstance(text, str):
+            raise ValueError("Preserve each printed result as text, including trailing zeros.")
+        printed, half = reported_number(text)
+        if not 0 <= printed <= factor:
+            raise ValueError(f"Check the unit for {name}. Expected a value from 0 to {factor}.")
+        numerator, denominator = fractions[name]
+        result = dict(reported=text, numerator=numerator, denominator=denominator)
+        if denominator == 0:
+            result.update(status="not_assessable", reason="zero_denominator", recomputed_approx=None)
+        else:
+            actual = Fraction(factor * numerator, denominator)
+            delta = abs(actual - printed)
+            if delta == half:
+                status = "rounding_dependent"
+            else:
+                status = "compatible" if delta < half else "inconsistent"
+            with localcontext() as ctx:
+                ctx.prec = max(16, len(text) + 4)
+                display = str(Decimal(actual.numerator) / Decimal(actual.denominator))
+            result.update(status=status, recomputed_approx=display)
+        metrics[name] = result
+    return dict(cells=cells, total=n, unit=unit, metrics=metrics)
 
 
 def check_wald_ci(estimate, lower, upper, scale):
@@ -163,6 +213,15 @@ def check_z(z_text, p_text, relation, tail):
                 recomputed_p=normal_tail(float(z), tail), possible_p_range=[low, high])
 
 
+class SingleValue(argparse.Action):
+    """Keep duplicate fields from silently replacing evidence in a table."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            parser.error(f"Repeated {option_string}. Use one result per field and table.")
+        setattr(namespace, self.dest, values)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="check", required=True)
@@ -173,6 +232,17 @@ def main():
     mean = commands.add_parser("integer-mean", help="Unweighted arithmetic mean of integer scores")
     mean.add_argument("mean", help="Printed mean, including trailing zeros")
     mean.add_argument("n", type=int, help="Number of nonmissing integer scores for this mean")
+    diag = commands.add_parser("diagnostic", allow_abbrev=False,
+                               help="Reported raw metrics from one diagnostic 2x2 table",
+                               description="Use a confirmed reference standard and one threshold. "
+                                           "Supply at least one unadjusted metric without a percent sign.")
+    for cell, label in (("tp", "True positives"), ("fp", "False positives"),
+                        ("fn", "False negatives"), ("tn", "True negatives")):
+        diag.add_argument("--" + cell, action=SingleValue, type=int, required=True, help=label)
+    diag.add_argument("--total", action=SingleValue, type=int, help="Stated total for these four cells, if available")
+    diag.add_argument("--unit", action=SingleValue, choices=["percent", "proportion"], required=True)
+    for metric in DIAGNOSTIC_METRICS:
+        diag.add_argument("--" + metric, action=SingleValue, help="Printed " + metric + " in the selected unit")
     ci = commands.add_parser("wald-ci", help="Center of a documented two-sided Wald interval")
     ci.add_argument("estimate", help="Printed point estimate")
     ci.add_argument("lower", help="Printed lower confidence limit")
@@ -184,7 +254,7 @@ def main():
     z_test.add_argument("p", help="Printed P value or threshold, e.g. .05, 2.2e-16 or a superscript power of ten")
     z_test.add_argument("--relation", choices=["eq", "lt", "le", "gt", "ge"], required=True)
     z_test.add_argument("--tail", choices=["two", "lower", "upper"], required=True)
-    for command in (percent, mean, ci, z_test):
+    for command in (percent, mean, diag, ci, z_test):
         command.add_argument("--source", help="Page, table, row or paragraph from the manuscript")
     args = parser.parse_args()
     try:
@@ -192,6 +262,10 @@ def main():
             result = check_percent(args.percent, args.denominator, args.count)
         elif args.check == "integer-mean":
             result = check_integer_mean(args.mean, args.n)
+        elif args.check == "diagnostic":
+            reported = {k: getattr(args, k) for k in DIAGNOSTIC_METRICS if getattr(args, k) is not None}
+            result = check_diagnostic(tp=args.tp, fp=args.fp, fn=args.fn, tn=args.tn,
+                                      unit=args.unit, reported=reported, total=args.total)
         elif args.check == "wald-ci":
             result = check_wald_ci(args.estimate, args.lower, args.upper, args.scale)
         else:

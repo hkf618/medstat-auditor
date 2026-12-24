@@ -1,11 +1,11 @@
 {
   "product": "MedStat Auditor WorkBuddy Edition",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "files": [
     {
       "path": "INSTALL_CN_EN.md",
-      "bytes": 3262,
-      "sha256": "ca035aa092490ce49d6a7fd7be24b551468499440a3a00468538b0c0c22c6cca"
+      "bytes": 3575,
+      "sha256": "b83e228eb9cd021c97a12bd738453ceacf9ad50849331806947e79b910b64a65"
     },
     {
       "path": "medstat-auditor/references/cross_paper_evidence_rules.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "medstat-auditor/references/reported_number_checks.md",
-      "bytes": 8778,
-      "sha256": "bdf92c904caa6536e67847b3d8e52bb4c713f07dd62d65e2ce05708c9eb7187a"
+      "bytes": 11855,
+      "sha256": "543a443dfd99cca74f91eefeefa3476e2a04ac5e7da80a01a3fc4c8b88f2860a"
     },
     {
       "path": "medstat-auditor/references/review_feedback.md",
@@ -44,13 +44,13 @@
     },
     {
       "path": "medstat-auditor/scripts/check_reported.py",
-      "bytes": 10230,
-      "sha256": "03158db791e09f56c643b2e7656fe27ab75771de26cd11e1e452c7e24435b6a5"
+      "bytes": 14442,
+      "sha256": "b93f69041d451916e11d73f02558649133aa243dbfc737598835397aacd246e0"
     },
     {
       "path": "medstat-auditor/SKILL.md",
-      "bytes": 11435,
-      "sha256": "b036ff4bca68ce8d8056cf4a59513168bbc15decf451f22318287dceb9c7121c"
+      "bytes": 12088,
+      "sha256": "9b5315348003e70320d7cc5823558a32dd1a229da250b46cd47d94786ccc4daa"
     },
     {
       "path": "medstat-auditor/templates/Batch_Evidence_Synthesis_Report.docx",
